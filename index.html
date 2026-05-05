@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AL-SULTAN System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --sultan-purple-dark: #3a1a5b;
+            --sultan-gold: #d4af37;
+            --white: #ffffff;
+            --soft-grey: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--soft-grey);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 420px;
+            border-top: 5px solid var(--sultan-gold);
+        }
+
+        h1 { color: var(--sultan-purple-dark); text-align: center; font-size: 18px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-weight: bold; color: var(--sultan-purple-dark); font-size: 14px; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 12px; font-size: 16px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: var(--sultan-gold); }
+
+        .btn-save {
+            width: 100%; padding: 16px; background: var(--sultan-purple-dark); color: white;
+            border: none; border-radius: 12px; font-size: 18px; font-weight: bold;
+            cursor: pointer; margin-top: 10px; border-bottom: 3px solid var(--sultan-gold); transition: 0.2s;
+        }
+
+        /* تصميم الفاتورة الصادرة */
+        #invoice-template { width: 500px; background: white; position: absolute; left: -9999px; }
+        .invoice-box { border: 20px solid var(--sultan-purple-dark); padding: 40px; background: white; text-align: center; }
+        
+        .invoice-header h2 {
+            margin: 0; font-family: 'Georgia', serif; color: var(--sultan-gold);
+            font-size: 55px; letter-spacing: 3px; text-transform: uppercase; font-weight: 900;
+        }
+
+        .sub-title {
+            color: var(--sultan-purple-dark); font-weight: 700; font-size: 16px;
+            letter-spacing: 1px; text-transform: uppercase; margin-top: 5px;
+            border-top: 1px solid var(--sultan-gold); display: inline-block; padding-top: 5px;
+        }
+
+        .details-container { text-align: right; margin-top: 40px; }
+        .info-item { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 19px; border-bottom: 1px solid #f2f2f2; padding-bottom: 8px; }
+        .info-label { color: #888; font-weight: 500; }
+        .info-val { font-weight: 700; color: var(--sultan-purple-dark); }
+
+        .amount-display {
+            background: var(--sultan-purple-dark); color: var(--sultan-gold);
+            padding: 30px; border-radius: 15px; margin-top: 40px; border: 2px solid var(--sultan-gold);
+        }
+
+        .amount-display span { font-size: 16px; display: block; margin-bottom: 8px; color: #fff; }
+        .amount-display strong { font-size: 45px; }
+
+        .footer-tag { margin-top: 40px; font-size: 11px; color: #ccc; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>AL-SULTAN - إصدار فاتورة</h1>
+        
+        <div class="form-group">
+            <label>يوزر المستثمر</label>
+            <input type="text" id="tgUser" placeholder="@username">
+        </div>
+
+        <div class="form-group">
+            <label>اسم المستثمر</label>
+            <input type="text" id="invName" placeholder="الاسم الكامل">
+        </div>
+
+        <div class="form-group">
+            <label>رمز الإحالة</label>
+            <input type="text" id="refCode" placeholder="Code">
+        </div>
+
+        <div class="form-group">
+            <label>مبلغ السحب</label>
+            <input type="text" id="amount" placeholder="0" oninput="formatNumber(this)">
+        </div>
+
+        <div class="form-group">
+            <label>التاريخ</label>
+            <input type="text" id="dateInput" readonly>
+        </div>
+
+        <button class="btn-save" onclick="downloadInvoice()">حفظ الفاتورة</button>
+    </div>
+
+    <div id="invoice-template">
+        <div class="invoice-box">
+            <div class="invoice-header">
+                <h2>AL-SULTAN</h2>
+                <div class="sub-title">Profit Withdrawal Invoice</div>
+            </div>
+
+            <div class="details-container">
+                <div class="info-item">
+                    <span class="info-label">اسم المستثمر:</span>
+                    <span class="info-val" id="val-name"></span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">المعرف:</span>
+                    <span class="info-val" id="val-user" dir="ltr"></span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">رمز الإحالة:</span>
+                    <span class="info-val" id="val-ref"></span>
+                </div>
+
+                <div class="info-item">
+                    <span class="info-label">تاريخ العملية:</span>
+                    <span class="info-val" id="val-date"></span>
+                </div>
+            </div>
+
+            <div class="amount-display">
+                <span>إجمالي المبلغ المسحوب</span>
+                <strong id="val-amount"></strong>
+                <div style="font-size: 14px; margin-top: 5px;">دينار عراقي (IQD)</div>
+            </div>
+
+            <div class="footer-tag">
+                SULTAN DIGITAL SYSTEM • OFFICIAL DOCUMENT • 2026
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setDate() {
+            const now = new Date();
+            const str = now.toLocaleDateString('ar-EG') + " " + now.toLocaleTimeString('ar-EG');
+            document.getElementById('dateInput').value = str;
+        }
+        setDate();
+
+        function formatNumber(input) {
+            let value = input.value.replace(/,/g, '');
+            if(!isNaN(value) && value !== '') {
+                input.value = Number(value).toLocaleString('en-US');
+            } else {
+                input.value = '';
+            }
+        }
+
+        function downloadInvoice() {
+            const name = document.getElementById('invName').value;
+            const amount = document.getElementById('amount').value;
+
+            if(!name || !amount) {
+                alert("يرجى ملء الحقول المطلوبة");
+                return;
+            }
+
+            document.getElementById('val-name').innerText = name;
+            document.getElementById('val-user').innerText = document.getElementById('tgUser').value || '---';
+            document.getElementById('val-ref').innerText = document.getElementById('refCode').value || 'لا يوجد';
+            document.getElementById('val-date').innerText = document.getElementById('dateInput').value;
+            document.getElementById('val-amount').innerText = amount;
+
+            const template = document.getElementById('invoice-template');
+
+            html2canvas(template, { scale: 3 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Sultan_Invoice_${name}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
